@@ -1,0 +1,32 @@
+{
+  "standard_qat_int8.tflite": {
+    "upload": "a53515b3-model_qat_full_int8.tflite",
+    "sha256": "5ea674fa888d8618d08255ee6e07097af843db1a0fe5ad95ec2f856f38212fb3",
+    "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
+  },
+  "minimalistic_qat_int8.tflite": {
+    "upload": "1185e2be-model_qat_full_int8.tflite",
+    "sha256": "3f1f4e14a1ef6b6f5afce932078e9be6482ceacd3e51cb64ef8053962309b35f",
+    "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
+  },
+  "mobilenetv2_qat_int8.tflite": {
+    "upload": "936c69ee-model_qat_full_int8.tflite",
+    "sha256": "66991e6bbcb97808fd7ede077a64f9bb1d7f9a0bfa91be3e1928262d3a39b0c7",
+    "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
+  },
+  "standard_fp32.tflite": {
+    "upload": "5e295793-best_fp32.keras",
+    "sha256": "6ce81d7a3fb63a86f1f4dfc922f8b8141c6ff00de3f7031647582ec1c50b284d",
+    "note": "converted from the .keras file (tools/convert_keras_to_tflite.py), batch fixed to 1"
+  },
+  "minimalistic_fp32.tflite": {
+    "upload": "27f9d8c8-best_fp32.keras",
+    "sha256": "9a139342031e91dbba8b2922673d2ce821de2879cf3a2380f97dfe8f2da4c9cb",
+    "note": "converted from the .keras file (tools/convert_keras_to_tflite.py), batch fixed to 1"
+  },
+  "mobilenetv2_fp32.tflite": {
+    "upload": "e8356ca1-best_fp32.keras",
+    "sha256": "566599124a0123220f6108cfb6a6f51c8368a6aef9564e8cdfaab8362c4de61a",
+    "note": "converted from the .keras file (tools/convert_keras_to_tflite.py), batch fixed to 1"
+  }
+}

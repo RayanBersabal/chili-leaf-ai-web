@@ -1,0 +1,154 @@
+{
+  "models": [
+    {
+      "id": "standard_fp32",
+      "variant": "standard",
+      "variantName": "MobileNetV3-Small Standard",
+      "precision": "fp32",
+      "precisionName": "FP32",
+      "file": "standard_fp32.tflite",
+      "bytes": 3761492,
+      "sha256": "62621f5978639b23ea6f9216f342b39a775fedb69fb5905173351a5c4aaa2268",
+      "source": {
+        "upload": "5e295793-best_fp32.keras",
+        "sha256": "6ce81d7a3fb63a86f1f4dfc922f8b8141c6ff00de3f7031647582ec1c50b284d",
+        "note": "converted from the .keras file (tools/convert_keras_to_tflite.py), batch fixed to 1"
+      },
+      "input": {
+        "dtype": "float32",
+        "scale": 0.0,
+        "zeroPoint": 0
+      },
+      "output": {
+        "dtype": "float32",
+        "scale": 0.0,
+        "zeroPoint": 0
+      }
+    },
+    {
+      "id": "standard_qat_int8",
+      "variant": "standard",
+      "variantName": "MobileNetV3-Small Standard",
+      "precision": "qat_int8",
+      "precisionName": "QAT INT8",
+      "file": "standard_qat_int8.tflite",
+      "bytes": 1247616,
+      "sha256": "64ca50701bcd2f1e6237517ee8c9fd0b8cdc77e8e394bf0fa30e24fe653cfb6f",
+      "source": {
+        "upload": "a53515b3-model_qat_full_int8.tflite",
+        "sha256": "5ea674fa888d8618d08255ee6e07097af843db1a0fe5ad95ec2f856f38212fb3",
+        "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
+      },
+      "input": {
+        "dtype": "int8",
+        "scale": 0.007843137718737125,
+        "zeroPoint": -1
+      },
+      "output": {
+        "dtype": "int8",
+        "scale": 0.00390625,
+        "zeroPoint": -128
+      }
+    },
+    {
+      "id": "minimalistic_fp32",
+      "variant": "minimalistic",
+      "variantName": "MobileNetV3-Small Minimalistic",
+      "precision": "fp32",
+      "precisionName": "FP32",
+      "file": "minimalistic_fp32.tflite",
+      "bytes": 1738788,
+      "sha256": "66653cbf45c45dcd775d0abd9419133c817f1d44b12c59e99ce201a173869be7",
+      "source": {
+        "upload": "27f9d8c8-best_fp32.keras",
+        "sha256": "9a139342031e91dbba8b2922673d2ce821de2879cf3a2380f97dfe8f2da4c9cb",
+        "note": "converted from the .keras file (tools/convert_keras_to_tflite.py), batch fixed to 1"
+      },
+      "input": {
+        "dtype": "float32",
+        "scale": 0.0,
+        "zeroPoint": 0
+      },
+      "output": {
+        "dtype": "float32",
+        "scale": 0.0,
+        "zeroPoint": 0
+      }
+    },
+    {
+      "id": "minimalistic_qat_int8",
+      "variant": "minimalistic",
+      "variantName": "MobileNetV3-Small Minimalistic",
+      "precision": "qat_int8",
+      "precisionName": "QAT INT8",
+      "file": "minimalistic_qat_int8.tflite",
+      "bytes": 622440,
+      "sha256": "f4c135b090d9aef9aeb4e956e0f9e85b0d52db554111fb139003b06b4ef7aa6c",
+      "source": {
+        "upload": "1185e2be-model_qat_full_int8.tflite",
+        "sha256": "3f1f4e14a1ef6b6f5afce932078e9be6482ceacd3e51cb64ef8053962309b35f",
+        "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
+      },
+      "input": {
+        "dtype": "int8",
+        "scale": 0.007843137718737125,
+        "zeroPoint": 0
+      },
+      "output": {
+        "dtype": "int8",
+        "scale": 0.00390625,
+        "zeroPoint": -128
+      }
+    },
+    {
+      "id": "mobilenetv2_fp32",
+      "variant": "mobilenetv2",
+      "variantName": "MobileNetV2 (pembanding)",
+      "precision": "fp32",
+      "precisionName": "FP32",
+      "file": "mobilenetv2_fp32.tflite",
+      "bytes": 8900252,
+      "sha256": "cefb4ef170ecf95e3958435c3719ae6708760c1b01feeeea5e4fa7b221132b70",
+      "source": {
+        "upload": "e8356ca1-best_fp32.keras",
+        "sha256": "566599124a0123220f6108cfb6a6f51c8368a6aef9564e8cdfaab8362c4de61a",
+        "note": "converted from the .keras file (tools/convert_keras_to_tflite.py), batch fixed to 1"
+      },
+      "input": {
+        "dtype": "float32",
+        "scale": 0.0,
+        "zeroPoint": 0
+      },
+      "output": {
+        "dtype": "float32",
+        "scale": 0.0,
+        "zeroPoint": 0
+      }
+    },
+    {
+      "id": "mobilenetv2_qat_int8",
+      "variant": "mobilenetv2",
+      "variantName": "MobileNetV2 (pembanding)",
+      "precision": "qat_int8",
+      "precisionName": "QAT INT8",
+      "file": "mobilenetv2_qat_int8.tflite",
+      "bytes": 2721056,
+      "sha256": "48363c5f3fefdfe30fe353cb6c83df510b9c05bead1dcfca30f2f8d69eff3f8a",
+      "source": {
+        "upload": "936c69ee-model_qat_full_int8.tflite",
+        "sha256": "66991e6bbcb97808fd7ede077a64f9bb1d7f9a0bfa91be3e1928262d3a39b0c7",
+        "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
+      },
+      "input": {
+        "dtype": "int8",
+        "scale": 0.007843137718737125,
+        "zeroPoint": 0
+      },
+      "output": {
+        "dtype": "int8",
+        "scale": 0.00390625,
+        "zeroPoint": -128
+      }
+    }
+  ]
+}
