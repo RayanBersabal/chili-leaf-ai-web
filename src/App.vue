@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { initializeInference, loadModel, predictImage } from './services/inference'
-import { APP, LOW_CONFIDENCE } from './config/model'
+import { APP, LOW_CONFIDENCE, CLASS_INFO } from './config/model'
 
 const ACCEPT = 'image/png,image/jpeg,image/webp'
 
@@ -127,9 +127,10 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
 <template>
   <main class="page">
     <header class="head">
+      <img class="logo" src="/favicon.svg" alt="" />
       <div>
         <h1>Chili Leaf AI</h1>
-        <p class="sub">Deteksi penyakit daun cabai langsung di browser</p>
+        <p class="sub">Klasifikasi kondisi daun cabai di perangkat ini</p>
       </div>
       <span class="chip" :class="status" data-testid="status">
         <template v-if="status === 'loading'">Memuat model…</template>
@@ -172,6 +173,7 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
       <p v-if="activeEntry" class="size">{{ activeEntry.variantName }} · {{ activeEntry.precisionName }} · {{ sizeLabel }}</p>
     </section>
 
+    <div class="workspace">
     <section
       class="drop"
       :class="{ over: dragging, disabled: !ready || busy }"
@@ -179,11 +181,21 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
       @dragleave.prevent="dragging = false"
       @drop.prevent="onDrop"
     >
+      <div class="photo">
       <img v-if="previewUrl" :src="previewUrl" alt="Pratinjau daun" class="preview" />
-      <p v-else class="hint">Tarik foto daun ke sini, atau pilih dari tombol di bawah.</p>
+      <div class="hint" v-else>
+        <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 15V9a4 4 0 0 1 4-4h6m18 0h6a4 4 0 0 1 4 4v6m0 18v6a4 4 0 0 1-4 4h-6m-18 0H9a4 4 0 0 1-4-4v-6"/>
+          <path d="M16 32C8 17 27 16 35 12Q37 38 16 32L28 21M16 32l-4 4"/>
+        </svg>
+        <strong>Tarik foto daun ke sini</strong>
+        <span>JPG, PNG, atau WebP</span>
+      </div>
+      </div>
 
       <div class="actions">
         <label class="btn" :class="{ off: !ready || busy }">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="M3 17l5-4 4 3 4-5 5 5"/></svg>
           Pilih foto
           <input
             type="file"
@@ -194,7 +206,8 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
           />
         </label>
         <label class="btn ghost" :class="{ off: !ready || busy }">
-          Ambil dengan kamera
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+          Kamera
           <input
             type="file"
             :accept="ACCEPT"
@@ -206,44 +219,37 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
       </div>
     </section>
 
-    <p v-if="busy" class="note" role="status">Menganalisis gambar…</p>
-    <p v-if="error" class="error" role="alert" data-testid="error">{{ error }}</p>
-
-    <section v-if="result" class="result" data-testid="result">
-      <div class="top" :class="result.prediction.tone">
-        <span class="label">Prediksi</span>
-        <h2>{{ result.prediction.name }}</h2>
-        <p class="conf">Keyakinan {{ pct(result.prediction.confidence) }}</p>
-        <p v-if="lowConfidence" class="warn">
-          Keyakinan rendah. Coba foto yang lebih dekat, terang, dan fokus pada satu daun.
-        </p>
+    <section class="result" aria-live="polite" :data-testid="result && ready ? 'result' : 'placeholder'">
+      <div class="top" :class="result && ready ? result.prediction.tone : ''">
+        <span class="label">Hasil klasifikasi</span>
+        <p v-if="error" class="error" role="alert" data-testid="error">{{ error }}</p>
+        <h2 v-else-if="busy">Menganalisis foto…</h2>
+        <h2 v-else-if="!ready">Memuat model…</h2>
+        <template v-else-if="result">
+          <div class="summary"><h2>{{ result.prediction.name }}</h2><strong>{{ pct(result.prediction.confidence) }}</strong></div>
+          <p v-if="lowConfidence" class="warn">Skor rendah. Coba foto satu daun dengan fokus dan cahaya yang lebih baik.</p>
+        </template>
+        <h2 v-else class="empty">Menunggu foto daun</h2>
       </div>
-
       <ul class="bars">
-        <li v-for="item in result.classes" :key="item.index">
+        <li v-for="item in (result && ready ? result.classes : Object.values(CLASS_INFO).map(c => ({name:c.id})))" :key="item.name">
           <span class="name">{{ item.name }}</span>
           <span class="track">
-            <span class="fill" :class="item.tone" :style="{ width: pct(item.confidence) }" />
+            <span v-if="result && ready" class="fill" :class="item.tone" :style="{ width: pct(item.confidence) }" />
           </span>
-          <span class="val">{{ pct(item.confidence) }}</span>
+          <span class="val">{{ result && ready ? pct(item.confidence) : '—' }}</span>
         </li>
       </ul>
-
-      <p class="meta">
-        {{ result.model }} · praproses {{ result.preprocessMs.toFixed(0) }} ms ·
-        inferensi {{ result.inferenceMs.toFixed(1) }} ms
-      </p>
+      <div class="meta">
+        <span>Praproses <b>{{ result && ready ? result.preprocessMs.toFixed(0) + ' ms' : '—' }}</b></span>
+        <span>Inferensi <b>{{ result && ready ? result.inferenceMs.toFixed(1) + ' ms' : '—' }}</b></span>
+      </div>
     </section>
+    </div>
 
     <footer class="foot">
-      <p>
-        Hasil adalah prediksi model, bukan diagnosis. Gambar diproses di perangkat ini dan tidak
-        diunggah ke server.
-      </p>
-      <p>
-        Accuracy pada foto lapangan di luar data latih jauh lebih rendah daripada pada data uji
-        internal, jadi hasilnya perlu dicek ulang.
-      </p>
+      <span>Foto diproses secara lokal di perangkat ini.</span>
+      <span>Prediksi model tidak menggantikan diagnosis ahli.</span>
     </footer>
   </main>
 </template>
