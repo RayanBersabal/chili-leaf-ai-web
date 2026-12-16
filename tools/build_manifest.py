@@ -16,7 +16,10 @@ for vid, vname in VARIANTS:
         it = Interpreter(model_path=str(path))
         it.allocate_tensors()
         i, o = it.get_input_details()[0], it.get_output_details()[0]
-        assert list(i["shape"]) == [1, 224, 224, 3] and list(o["shape"]) == [1, 6]
+        # shape reports 1 even for a dynamic batch; shape_signature shows the -1 that LiteRT.js rejects.
+        if list(i["shape_signature"]) != [1, 224, 224, 3] or list(o["shape_signature"]) != [1, 6]:
+            raise SystemExit(f"{path.name}: input {list(i['shape_signature'])}, output {list(o['shape_signature'])}; "
+                             "run tools/make_static_batch_tflite.py first")
         data = path.read_bytes()
         models.append({
             "id": f"{vid}_{pid}",

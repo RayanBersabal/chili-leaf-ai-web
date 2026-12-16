@@ -32,17 +32,17 @@
       "precision": "qat_int8",
       "precisionName": "QAT INT8",
       "file": "standard_qat_int8.tflite",
-      "bytes": 1247616,
-      "sha256": "64ca50701bcd2f1e6237517ee8c9fd0b8cdc77e8e394bf0fa30e24fe653cfb6f",
+      "bytes": 1222600,
+      "sha256": "1b1a1985eb6b0d1de541dd9c7b5f877efc73e2d9012745a0b905d03ab35e6796",
       "source": {
-        "upload": "a53515b3-model_qat_full_int8.tflite",
-        "sha256": "5ea674fa888d8618d08255ee6e07097af843db1a0fe5ad95ec2f856f38212fb3",
+        "upload": "standard_qat_int8.tflite",
+        "sha256": "2c19076aa8bf9743924b17c3140788e6da9f32efa9ce39d3902e1f914a7ac2bb",
         "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
       },
       "input": {
         "dtype": "int8",
         "scale": 0.007843137718737125,
-        "zeroPoint": -1
+        "zeroPoint": 0
       },
       "output": {
         "dtype": "int8",
@@ -132,11 +132,11 @@
       "precision": "qat_int8",
       "precisionName": "QAT INT8",
       "file": "mobilenetv2_qat_int8.tflite",
-      "bytes": 2721056,
-      "sha256": "48363c5f3fefdfe30fe353cb6c83df510b9c05bead1dcfca30f2f8d69eff3f8a",
+      "bytes": 2713544,
+      "sha256": "dff47074065964996f3fff0ac72ada44a0a6eb328e9271bcf8b706db08d44dea",
       "source": {
-        "upload": "936c69ee-model_qat_full_int8.tflite",
-        "sha256": "66991e6bbcb97808fd7ede077a64f9bb1d7f9a0bfa91be3e1928262d3a39b0c7",
+        "upload": "mobilenetv2_qat_int8.tflite",
+        "sha256": "f8f2b3f23ac6dfca73d177c3aa71e12d17a42c6114f1a3db220680df65ed9cec",
         "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
       },
       "input": {
