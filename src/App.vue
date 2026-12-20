@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { initializeInference, loadModel, predictImage } from './services/inference'
-import { APP, LOW_CONFIDENCE, CLASS_INFO } from './config/model'
+import { initializeInference, loadModel, predictImage, runTestSet } from './services/inference'
+import { APP, CLASS_INFO } from './config/model'
 
 const ACCEPT = 'image/png,image/jpeg,image/webp'
 
@@ -17,9 +17,8 @@ const error = ref('')
 const previewUrl = ref('')
 
 const ready = computed(() => status.value === 'ready')
-const lowConfidence = computed(
-  () => result.value && result.value.prediction.confidence < LOW_CONFIDENCE
-)
+// Threshold per varian (threshold.json, dipilih pada data validation) hanya untuk QAT INT8.
+const lowConfidence = computed(() => result.value && !result.value.confident)
 
 const modelId = computed(() => `${variantId.value}_${precisionId.value}`)
 const variants = computed(() => {
@@ -122,6 +121,39 @@ function onDrop(event) {
 }
 
 const pct = (v) => `${(v * 100).toFixed(1)}%`
+
+// ---- Uji TEST 810 citra (test_manifest.json + test_inputs.bin dari folder test_android)
+const testFiles = ref([])
+const testScope = ref('active')
+const testLog = ref('')
+const testUrl = ref('')
+const testRunning = ref(false)
+function onTestPick(event) {
+  testFiles.value = [...(event.target.files ?? [])]
+}
+async function runTest() {
+  const manifestFile = testFiles.value.find((f) => f.name === 'test_manifest.json')
+  const binFile = testFiles.value.find((f) => f.name === 'test_inputs.bin')
+  if (!manifestFile || !binFile) {
+    testLog.value = 'Pilih dua berkas sekaligus: test_manifest.json dan test_inputs.bin'
+    return
+  }
+  const ids = testScope.value === 'all' ? models.value.map((m) => m.id) : [modelId.value]
+  testRunning.value = true
+  busy.value = true
+  if (testUrl.value) URL.revokeObjectURL(testUrl.value)
+  testUrl.value = ''
+  try {
+    const { csv } = await runTestSet(manifestFile, binFile, ids, (msg) => (testLog.value = msg))
+    testUrl.value = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  } catch (err) {
+    testLog.value = 'TEST gagal: ' + err.message
+  } finally {
+    await loadModel(modelId.value).catch(() => {})
+    testRunning.value = false
+    busy.value = false
+  }
+}
 </script>
 
 <template>
@@ -226,8 +258,8 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
         <h2 v-else-if="busy">Menganalisis foto…</h2>
         <h2 v-else-if="!ready">Memuat model…</h2>
         <template v-else-if="result">
-          <div class="summary"><h2>{{ result.prediction.name }}</h2><strong>{{ pct(result.prediction.confidence) }}</strong></div>
-          <p v-if="lowConfidence" class="warn">Skor rendah. Coba foto satu daun dengan fokus dan cahaya yang lebih baik.</p>
+          <div class="summary"><h2>{{ lowConfidence ? 'Tidak yakin' : result.prediction.name }}</h2><strong>{{ pct(result.prediction.confidence) }}</strong></div>
+          <p v-if="lowConfidence" class="warn">Skor di bawah threshold {{ pct(result.threshold) }}. Dugaan terdekat: {{ result.prediction.name }}. Ambil foto ulang dengan satu daun, fokus, dan cahaya cukup.</p>
         </template>
         <h2 v-else class="empty">Menunggu foto daun</h2>
       </div>
@@ -243,9 +275,23 @@ const pct = (v) => `${(v * 100).toFixed(1)}%`
       <div class="meta">
         <span>Praproses <b>{{ result && ready ? result.preprocessMs.toFixed(0) + ' ms' : '—' }}</b></span>
         <span>Inferensi <b>{{ result && ready ? result.inferenceMs.toFixed(1) + ' ms' : '—' }}</b></span>
+        <span v-if="result && ready && result.threshold !== null">Threshold <b>{{ pct(result.threshold) }}</b></span>
       </div>
     </section>
     </div>
+
+    <details class="result test">
+      <summary class="label">Uji TEST (810 citra)</summary>
+      <p class="size">Pilih <b>test_manifest.json</b> dan <b>test_inputs.bin</b> sekaligus dari folder test_android.</p>
+      <input type="file" multiple accept=".json,.bin" :disabled="testRunning" @change="onTestPick" />
+      <select v-model="testScope" :disabled="testRunning">
+        <option value="active">Model aktif saja</option>
+        <option value="all">Semua model</option>
+      </select>
+      <button type="button" class="btn" :disabled="testRunning || !ready" @click="runTest">Jalankan TEST</button>
+      <pre v-if="testLog" class="size">{{ testLog }}</pre>
+      <a v-if="testUrl" :href="testUrl" download="chileaf_web_test.csv" class="btn">Unduh CSV</a>
+    </details>
 
     <footer class="foot">
       <span>Foto diproses secara lokal di perangkat ini.</span>

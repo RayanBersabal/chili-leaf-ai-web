@@ -5,6 +5,7 @@ const { inputSize: SIZE, numClasses: NUM_CLASSES } = APP
 
 let labels = null
 let manifest = null
+let thresholds = {}
 let active = null
 let initializationPromise = null
 let loadChain = Promise.resolve()
@@ -31,6 +32,14 @@ export function initializeInference() {
       const loadedManifest = await fetchJson(APP.manifestUrl)
       if (!Array.isArray(loadedManifest.models) || !loadedManifest.models.length) {
         throw new Error('Manifest model kosong')
+      }
+      // Threshold per varian dari pilih_threshold.py (data VALIDASI). Berkas opsional:
+      // bila tidak ada, threshold tidak aktif dan UI menampilkannya.
+      try {
+        const t = await fetchJson(APP.thresholdUrl)
+        for (const [variant, v] of Object.entries(t.models ?? {})) thresholds[variant] = v.threshold
+      } catch {
+        thresholds = {}
       }
       labels = loadedLabels
       manifest = loadedManifest.models
@@ -132,10 +141,26 @@ export function className(label) {
   return CLASS_INFO[label]?.id ?? label.replaceAll('_', ' ')
 }
 
+// Pembulatan ke bilangan bulat terdekat, seri ke genap (sama dengan numpy.round dan Math.rint).
+function rintHalfEven(v) {
+  const f = Math.floor(v)
+  const d = v - f
+  if (d > 0.5) return f + 1
+  if (d < 0.5) return f
+  return f % 2 === 0 ? f : f + 1
+}
+
+// Kuantisasi dengan aritmetika float32 seperti di PC (NumPy float32) dan Android (Kotlin Float):
+// q = rint((x / 127,5 - 1) / scale + zeroPoint), lalu clip [-128, 127].
+// Math.fround membulatkan setiap langkah ke float32 sehingga byte masukan sama di ketiga platform.
 function quantizeInput(data, { scale, zeroPoint }) {
+  const s = Math.fround(scale)
+  const zp = Math.fround(zeroPoint)
+  const c = Math.fround(127.5)
   const out = new Int8Array(data.length)
   for (let i = 0; i < data.length; i++) {
-    const q = Math.round((data[i] / 127.5 - 1) / scale + zeroPoint)
+    const n = Math.fround(Math.fround(data[i] / c) - 1)
+    const q = rintHalfEven(Math.fround(Math.fround(n / s) + zp))
     out[i] = q < -128 ? -128 : q > 127 ? 127 : q
   }
   return out
@@ -189,7 +214,11 @@ export async function predictImage(file, id) {
       }))
       .sort((a, b) => b.confidence - a.confidence)
 
+    // Threshold hanya untuk QAT INT8, karena dipilih dari keluaran model QAT.
+    const threshold = entry.precision === 'qat_int8' ? thresholds[entry.variant] ?? null : null
     return {
+      threshold,
+      confident: threshold === null || classes[0].confidence >= threshold,
       prediction: classes[0],
       classes,
       probabilities,
@@ -202,4 +231,74 @@ export async function predictImage(file, id) {
     inputTensor.delete()
     for (const output of outputs) output.delete()
   }
+}
+
+// ---------------- Uji TEST 810 citra (berkas dari android_kode_skripsi.py test-android) ----------------
+// Masukan: test_manifest.json + test_inputs.bin (RGB float32 little-endian 224x224, hasil tf.image.resize).
+// Waktu yang dicatat sama cakupannya dengan Android: kuantisasi masukan -> run -> baca & dekuantisasi keluaran.
+const median = (a) => {
+  const s = [...a].sort((x, y) => x - y)
+  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2
+}
+
+export async function runTestSet(manifestFile, binFile, modelIds, onProgress = () => {}) {
+  await initializeInference()
+  const meta = JSON.parse(await manifestFile.text())
+  if (meta.format !== 'rgb_float32_le_224_v1') throw new Error('Format test_manifest.json tidak dikenal')
+  const samples = meta.samples
+  const B = meta.bytes_per_image
+  if (samples.length !== 810 || B !== SIZE * SIZE * 3 * 4) throw new Error('Isi test_manifest.json tidak sesuai')
+  if (binFile.size !== samples.length * B) throw new Error(`Ukuran test_inputs.bin salah: ${binFile.size} byte`)
+
+  const ua = navigator.userAgent.replaceAll('"', "'")
+  const header = ['model_id', 'sha256', 'true_label', 'predicted_label', 'correct', 'confidence',
+    'quant_ms', 'invoke_ms', 'total_ms', ...labels.map((l) => `prob_${l}`), 'user_agent']
+  const rows = [header.join(',')]
+  const summary = []
+
+  for (const id of modelIds) {
+    const entry = await loadModel(id)
+    const compiled = active.compiled
+    const isInt8 = entry.input.dtype === 'int8'
+    const readImage = async (j) => new Float32Array(await binFile.slice(j * B, (j + 1) * B).arrayBuffer())
+
+    const once = async (rgb) => {
+      const t0 = performance.now()
+      const input = isInt8 ? quantizeInput(rgb, entry.input) : rgb
+      const t1 = performance.now()
+      const tensor = new Tensor(input, [1, SIZE, SIZE, 3])
+      let outs = []
+      try {
+        outs = await compiled.run([tensor])
+        const raw = await outs[0].data()
+        const probs = entry.output.dtype === 'int8' ? dequantizeOutput(raw, entry.output) : Array.from(raw)
+        const t2 = performance.now()
+        return { probs, quantMs: t1 - t0, invokeMs: t2 - t1, totalMs: t2 - t0 }
+      } finally {
+        tensor.delete()
+        for (const o of outs) o.delete()
+      }
+    }
+
+    const first = await readImage(0)
+    for (let w = 0; w < 3; w++) await once(first) // pemanasan, tidak dicatat
+
+    let correct = 0
+    const totals = [], invokes = [], quants = []
+    for (let j = 0; j < samples.length; j++) {
+      const r = await once(j === 0 ? first : await readImage(j))
+      const best = r.probs.indexOf(Math.max(...r.probs))
+      const ok = labels[best] === samples[j].label
+      if (ok) correct++
+      totals.push(r.totalMs); invokes.push(r.invokeMs); quants.push(r.quantMs)
+      rows.push([id, samples[j].sha256, samples[j].label, labels[best], ok ? 1 : 0, r.probs[best].toFixed(8),
+        r.quantMs.toFixed(3), r.invokeMs.toFixed(3), r.totalMs.toFixed(3), ...r.probs.map((v) => v.toFixed(8)),
+        `"${ua}"`].join(','))
+      if ((j + 1) % 25 === 0 || j === samples.length - 1) onProgress(`${id}: ${j + 1}/810, benar ${correct}`)
+    }
+    summary.push(`${id}: ${correct}/810 benar, median kuantisasi ${median(quants).toFixed(3)} ms, ` +
+      `median inferensi ${median(invokes).toFixed(3)} ms, median total ${median(totals).toFixed(3)} ms`)
+    onProgress(summary.join('\n'))
+  }
+  return { csv: rows.join('\n') + '\n', summary }
 }

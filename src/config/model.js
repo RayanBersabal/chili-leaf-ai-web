@@ -4,6 +4,7 @@ export const APP = {
   labelsUrl: '/models/labels.json',
   wasmUrl: '/wasm/',
   defaultModelId: 'standard_qat_int8',
+  thresholdUrl: '/models/threshold.json',
   inputSize: 224,
   numClasses: 6,
 }

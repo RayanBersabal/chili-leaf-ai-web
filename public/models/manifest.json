@@ -82,11 +82,11 @@
       "precision": "qat_int8",
       "precisionName": "QAT INT8",
       "file": "minimalistic_qat_int8.tflite",
-      "bytes": 622440,
-      "sha256": "f4c135b090d9aef9aeb4e956e0f9e85b0d52db554111fb139003b06b4ef7aa6c",
+      "bytes": 617312,
+      "sha256": "df894e622f1cdaa9798ae92339898fa50d80623095ba6bd0341794ebb793f384",
       "source": {
-        "upload": "1185e2be-model_qat_full_int8.tflite",
-        "sha256": "3f1f4e14a1ef6b6f5afce932078e9be6482ceacd3e51cb64ef8053962309b35f",
+        "upload": "Kode_Skripsi.zip runs/hasil/minimalistic/minimalistic_qat_int8.tflite (model final naskah)",
+        "sha256": "74e2d44bb56eb20eb4d49f29d833600243242dc8c18ad45970e282de6c523a97",
         "note": "batch dimension made static (1) with tools/make_static_batch_tflite.py; outputs identical"
       },
       "input": {

@@ -126,3 +126,7 @@ h2,.summary strong { font-size:clamp(1.15rem,2vw,1.55rem); line-height:1.3; lett
   .chip { font-size:.72rem }
   .seg button { padding-inline:1px; font-size:.74rem }
 }
+
+.test { margin-top:16px }
+.test summary { cursor:pointer }
+.test pre { white-space:pre-wrap; margin:0 }

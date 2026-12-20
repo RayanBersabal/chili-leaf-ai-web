@@ -1,0 +1,32 @@
+{
+  "rule": "smallest t on VAL with accuracy of accepted >= 0.99",
+  "models": {
+    "minimalistic": {
+      "threshold": 0.82,
+      "target": 0.99,
+      "val_coverage": 0.9395,
+      "val_accuracy_accepted": 0.9908,
+      "test_coverage": 0.9309,
+      "test_accuracy_accepted": 0.992,
+      "target_reached": true
+    },
+    "standard": {
+      "threshold": 0.69,
+      "target": 0.99,
+      "val_coverage": 0.9062,
+      "val_accuracy_accepted": 0.9905,
+      "test_coverage": 0.9272,
+      "test_accuracy_accepted": 0.9614,
+      "target_reached": true
+    },
+    "mobilenetv2": {
+      "threshold": 0.54,
+      "target": 0.99,
+      "val_coverage": 0.9926,
+      "val_accuracy_accepted": 0.99,
+      "test_coverage": 0.9914,
+      "test_accuracy_accepted": 0.9714,
+      "target_reached": true
+    }
+  }
+}
